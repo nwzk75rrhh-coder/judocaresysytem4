@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome for crisp sports/broadcast icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <!-- PeerJS for 4-digit Room ID Auto-Signaling & QRCodeJS for 1-Scan Pairing -->
+  <!-- PeerJS for 8-char Alphanumeric Room ID Auto-Signaling & QRCodeJS for 1-Scan Pairing -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- YouTube IFrame Player API -->
@@ -50,8 +50,8 @@
       position: fixed;
       bottom: 2px;
       right: 2px;
-      width: 16px;
-      height: 16px;
+      width: 64px;
+      height: 36px;
       opacity: 0.02;
       pointer-events: none;
       z-index: 1;
@@ -513,9 +513,9 @@
       <div id="setupPanelReceiver" class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-950/40 border border-blue-500/30 rounded-xl p-3">
           <div>
-            <div class="text-[11px] font-bold text-blue-300">ルーム番号（全モニター＆カメラ端末共通の4桁番号）</div>
+            <div class="text-[11px] font-bold text-blue-300">ルーム番号（全モニター＆カメラ端末共通の8桁英数字）</div>
             <div class="flex items-center gap-2.5 mt-0.5">
-              <span id="rxRoomCodeDisplay" class="text-2xl sm:text-3xl font-mono font-black tracking-widest text-white">----</span>
+              <span id="rxRoomCodeDisplay" class="text-xl sm:text-2xl font-mono font-black tracking-widest text-white">--------</span>
               <span id="rxRoleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600/30 text-blue-200 border border-blue-400/30">親モニター</span>
               <button onclick="regenerateReceiverRoom()" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-300">
                 <i class="fa-solid fa-rotate mr-1"></i>新規発番
@@ -527,12 +527,26 @@
           <div class="flex flex-col items-end gap-1">
             <div class="text-[10px] font-bold text-cyan-300">複数モニター同時視聴（2台目以降）</div>
             <div class="flex items-center gap-1.5">
-              <input id="joinExistingRoomInput" type="text" inputmode="numeric" maxlength="4" placeholder="別モニターの4桁" class="w-28 bg-slate-950 border border-cyan-500/50 rounded-lg px-2 py-1 text-center font-mono text-xs font-black tracking-widest text-white">
+              <input id="joinExistingRoomInput" type="text" maxlength="8" placeholder="8桁の英数字" class="w-28 bg-slate-950 border border-cyan-500/50 rounded-lg px-2 py-1 text-center font-mono text-xs font-black tracking-widest uppercase text-white">
+              <input id="joinExistingPasscodeInput" type="password" maxlength="16" placeholder="合言葉(任意)" class="w-24 bg-slate-950 border border-amber-500/50 rounded-lg px-2 py-1 text-center text-xs text-white">
               <button onclick="joinExistingMonitorRoom()" class="btn-tactile px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-extrabold">
                 同室に参加
               </button>
             </div>
             <div id="rxSignalingStatus" class="text-[10px] font-bold text-emerald-400">受信待機OK</div>
+          </div>
+        </div>
+
+        <!-- Passcode Protection Setting -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-lock text-amber-400 text-xs"></i>
+            <span class="text-[11px] font-bold text-amber-200">合言葉（パスコード）保護</span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">設定すると一致した端末のみ接続・視聴できます</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="rxPasscodeInput" type="text" maxlength="16" oninput="updateRoomPasscodeFromInput()" placeholder="空欄なら制限なし" class="w-36 bg-slate-950 border border-amber-500/40 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-amber-200 placeholder-slate-500 outline-none">
+            <button onclick="clearRoomPasscode()" class="btn-tactile px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">解除</button>
           </div>
         </div>
 
@@ -645,7 +659,8 @@
         </div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <input id="txRoomCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="モニターの4桁ルーム番号" class="sm:w-48 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-mono text-base font-black tracking-widest text-white">
+          <input id="txRoomCodeInput" type="text" maxlength="8" placeholder="モニターの8桁英数字" class="sm:w-44 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-center font-mono text-sm font-black tracking-widest uppercase text-white">
+          <input id="txPasscodeInput" type="password" maxlength="16" placeholder="合言葉(設定時)" class="sm:w-36 bg-slate-950 border border-amber-500/40 rounded-xl px-3 py-2.5 text-center font-mono text-sm font-bold text-amber-200 placeholder-slate-500">
           <button id="btnEasyConnectSender" onclick="startEasySenderStream()" class="btn-tactile flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2">
             <i class="fa-solid fa-tower-broadcast"></i>
             <span>配信開始</span>
@@ -812,20 +827,17 @@
 
   <script>
     // =========================================================================
-    // 1. DEVICE DETECTION, ECO POWER SAVING & SYSTEM CONFIGURATION
+    // 0. CORE CONFIG, STATE, DOM & INITIALIZATION
     // =========================================================================
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
     const CONFIG = {
+      fps: 20,
+      renderFps: 30,
       ecoMode: true,
-      fps: isIOS ? 15 : 20,
-      renderFps: isIOS ? 24 : 30,
-      captureWidth: isIOS ? 512 : 640,
-      captureHeight: isIOS ? 288 : 360,
-      jpegQuality: isIOS ? 0.65 : 0.72,
-      maxFrames: isIOS ? 1800 : 3600,
-      maxEstimatedBytes: isIOS ? 90 * 1024 * 1024 : 240 * 1024 * 1024
+      captureWidth: 640,
+      captureHeight: 360,
+      jpegQuality: 0.72,
+      maxFrames: 1800, // 約90秒分 (20fps)
+      maxMemoryBytes: 120 * 1024 * 1024
     };
 
     const DEFAULT_KEY_BINDINGS = {
@@ -859,32 +871,29 @@
       stepFwd: '1コマ送り',
       skipBack: '指定秒数戻し',
       skipFwd: '指定秒数送り',
-      jumpLive: 'LIVE (遅延解除) に戻る',
-      speed01: '再生速度 0.1x',
-      speed025: '再生速度 0.25x',
-      speed05: '再生速度 0.5x',
-      speed075: '再生速度 0.75x',
-      speed1: '再生速度 1.0x',
-      cycleView: '画面レイアウト切替 (2画面/正面/対角/計8画面)',
+      jumpLive: 'LIVE（遅延解除）',
+      speed01: '0.1x 超スロー',
+      speed025: '0.25x スロー',
+      speed05: '0.5x スロー',
+      speed075: '0.75x 緩速',
+      speed1: '1.0x 標準速度',
+      cycleView: '画面レイアウト切替',
       cycleZoom: 'ズーム段階切替',
-      zoomIn: 'ズーム拡大 (+)',
-      zoomOut: 'ズーム縮小 (-)',
-      zoomReset: 'ズームリセット (1.0x)',
-      saveVideo: '撮影動画を保存',
-      saveStill: '判定静止画を保存',
-      panUp: '拡大位置：上へ移動',
-      panDown: '拡大位置：下へ移動',
-      panLeft: '拡大位置：左へ移動',
-      panRight: '拡大位置：右へ移動'
+      zoomIn: '拡大 (+)',
+      zoomOut: '縮小 (-)',
+      zoomReset: 'ズーム解除 (1x)',
+      saveVideo: '動画を保存',
+      saveStill: '静止画を保存',
+      panUp: '拡大時 上へ移動',
+      panDown: '拡大時 下へ移動',
+      panLeft: '拡大時 左へ移動',
+      panRight: '拡大時 右へ移動'
     };
 
-    // =========================================================================
-    // 2. APPLICATION STATE (4 Courts x 2 Angles = 8 Channels + Multi-Monitor)
-    // =========================================================================
     const state = {
-      mode: 'demo', // 'demo' | 'local' | 'receiver' | 'sender' | 'youtube' | 'meet'
-      activeCourt: 1, // 1 | 2 | 3 | 4
-      cameraViewMode: 'dual', // 'dual' | 'cam1' | 'cam2' | 'all8'
+      mode: 'demo',
+      activeCourt: 1,
+      cameraViewMode: 'dual',
       isPlaying: true,
       isLive: true,
       targetDelaySec: 0,
@@ -896,6 +905,19 @@
       lastCaptureTimestamp: 0,
       facingMode: 'environment',
       senderSlot: 1,
+
+      roomCode: '',
+      roomPasscode: '',
+      monitorPeerId: '',
+      isRoomHost: false,
+      isSubMonitor: false,
+      rxSignalingPeer: null,
+      rxHostConn: null,
+      rxSubMonitorConns: [],
+      rxHeartbeatIntervalId: null,
+      txSignalingPeer: null,
+      txRoomConn: null,
+      txPollIntervalId: null,
 
       frames: [],
       estimatedBytes: 0,
@@ -910,49 +932,29 @@
       dragStartY: 0,
 
       bookmarks: [],
+      meetRoomPresets: [],
 
       localStream: null,
       remoteStreams: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null },
       meetStreams: { 1: null, 2: null },
       peers: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null },
-      senderPeers: {},
       senderPeer: null,
-
-      roomCode: '',
-      isRoomHost: false,
-      isSubMonitor: false,
-      monitorPeerId: '',
-      rxSignalingPeer: null,
-      rxHostConn: null,
-      rxSubMonitorConns: [],
-      txSignalingPeer: null,
-      txRoomConn: null,
-      txPollIntervalId: null,
-      txHeartbeatIntervalId: null,
-      rxHeartbeatIntervalId: null,
-
-      mediaRecorder: null,
-      recordedChunks: [],
-      recordedMimeType: '',
-      recordingStartTime: 0,
-      recordingSegmentIndex: 1,
-      recordingLabelPrefix: 'JUDO_CAM',
-      autoSaveTimerId: null,
+      senderPeers: {},
 
       ytPlayers: { 1: null, 2: null },
       ytReady: { 1: false, 2: false },
       ytVideoIds: { 1: '', 2: '' },
 
+      mediaRecorder: null,
+      recordedChunks: [],
+      recordingStartTime: 0,
+
       keyboardEnabled: true,
       keyBindings: { ...DEFAULT_KEY_BINDINGS },
       capturingActionKey: null,
-
-      meetRoomPresets: []
+      wakeLock: null
     };
 
-    // =========================================================================
-    // 3. DOM ELEMENT CACHE
-    // =========================================================================
     const dom = {
       sourceVideo1: document.getElementById('sourceVideo1'),
       sourceVideo2: document.getElementById('sourceVideo2'),
@@ -975,9 +977,7 @@
       youtubeViewportWrapper: document.getElementById('youtubeViewportWrapper'),
       youtubePlayerWrapper: document.getElementById('youtubePlayerWrapper'),
       ytZoomPanOverlay: document.getElementById('ytZoomPanOverlay'),
-
       headerSourceSubtitle: document.getElementById('headerSourceSubtitle'),
-      bufferStatusBadge: document.getElementById('bufferStatusBadge'),
       bufferDurationText: document.getElementById('bufferDurationText'),
       bufferFrameCountText: document.getElementById('bufferFrameCountText'),
       btnEcoModeToggle: document.getElementById('btnEcoModeToggle'),
@@ -987,164 +987,80 @@
       btnFlipCamera: document.getElementById('btnFlipCamera'),
       btnSaveRecording: document.getElementById('btnSaveRecording'),
       recSaveBtnLabel: document.getElementById('recSaveBtnLabel'),
-      recSegmentBadge: document.getElementById('recSegmentBadge'),
-
       liveStateBadge: document.getElementById('liveStateBadge'),
       liveStateLabel: document.getElementById('liveStateLabel'),
-      dualCamSwitcher: document.getElementById('dualCamSwitcher'),
       speedBadge: document.getElementById('speedBadge'),
       overlayTimecode: document.getElementById('overlayTimecode'),
       btnReturnLive: document.getElementById('btnReturnLive'),
-
-      timeshiftSlider: document.getElementById('timeshiftSlider'),
-      timelineProgressFill: document.getElementById('timelineProgressFill'),
       timelineLeftLabel: document.getElementById('timelineLeftLabel'),
       timelineCenterDelay: document.getElementById('timelineCenterDelay'),
-      timelinePinsLayer: document.getElementById('timelinePinsLayer'),
-
+      timelineProgressFill: document.getElementById('timelineProgressFill'),
+      timeshiftSlider: document.getElementById('timeshiftSlider'),
       sidePlayPauseIcon: document.getElementById('sidePlayPauseIcon'),
       sidePlayPauseText: document.getElementById('sidePlayPauseText'),
-
       connectionModal: document.getElementById('connectionModal'),
       shortcutModal: document.getElementById('shortcutModal'),
-      httpsWarningBox: document.getElementById('httpsWarningBox'),
       toastNotification: document.getElementById('toastNotification'),
       toastIcon: document.getElementById('toastIcon'),
       toastMessage: document.getElementById('toastMessage')
     };
 
-    const reviewCtx = dom.reviewCanvas.getContext('2d', { alpha: false });
-    const demoCtx1 = dom.demoCanvas1.getContext('2d', { alpha: false });
-    const demoCtx2 = dom.demoCanvas2.getContext('2d', { alpha: false });
-    const capCtx1 = dom.captureCanvas1.getContext('2d', { alpha: false });
-    const capCtx2 = dom.captureCanvas2.getContext('2d', { alpha: false });
+    const reviewCtx = dom.reviewCanvas.getContext('2d');
+    const demoCtx1 = dom.demoCanvas1.getContext('2d');
+    const demoCtx2 = dom.demoCanvas2.getContext('2d');
+    const capCtx1 = dom.captureCanvas1.getContext('2d');
+    const capCtx2 = dom.captureCanvas2.getContext('2d');
 
-    function applyEcoConfigDimensions() {
-      dom.captureCanvas1.width = CONFIG.captureWidth;
-      dom.captureCanvas1.height = CONFIG.captureHeight;
-      dom.captureCanvas2.width = CONFIG.captureWidth;
-      dom.captureCanvas2.height = CONFIG.captureHeight;
-      dom.demoCanvas1.width = CONFIG.captureWidth;
-      dom.demoCanvas1.height = CONFIG.captureHeight;
-      dom.demoCanvas2.width = CONFIG.captureWidth;
-      dom.demoCanvas2.height = CONFIG.captureHeight;
-      resizeReviewCanvas();
+    let sigChannel = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        sigChannel = new BroadcastChannel('judo_care_signaling_v1');
+      }
+    } catch (e) {}
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      if (!dom.toastNotification) return;
+      dom.toastMessage.textContent = msg;
+      dom.toastIcon.className = isError
+        ? 'fa-solid fa-circle-exclamation text-rose-400'
+        : 'fa-solid fa-circle-check text-emerald-400';
+      dom.toastNotification.classList.remove('opacity-0');
+      dom.toastNotification.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toastNotification.classList.remove('opacity-100');
+        dom.toastNotification.classList.add('opacity-0');
+      }, 3200);
     }
 
-    function toggleEcoMode() {
-      CONFIG.ecoMode = !CONFIG.ecoMode;
-      if (CONFIG.ecoMode) {
-        CONFIG.fps = isIOS ? 15 : 20;
-        CONFIG.renderFps = isIOS ? 24 : 30;
-        CONFIG.captureWidth = isIOS ? 512 : 640;
-        CONFIG.captureHeight = isIOS ? 288 : 360;
-        CONFIG.jpegQuality = isIOS ? 0.65 : 0.72;
-        if (dom.btnEcoModeToggle) {
-          dom.btnEcoModeToggle.className = 'btn-tactile bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-500/50 text-emerald-300 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5';
-        }
-        if (dom.ecoModeBtnLabel) dom.ecoModeBtnLabel.textContent = '省電力ON';
-        showToast('省電力（低負荷）モードを有効にしました（バッテリー消費・発熱を抑制）');
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
       } else {
-        CONFIG.fps = isIOS ? 24 : 30;
-        CONFIG.renderFps = 60;
-        CONFIG.captureWidth = isIOS ? 640 : 960;
-        CONFIG.captureHeight = isIOS ? 360 : 540;
-        CONFIG.jpegQuality = isIOS ? 0.75 : 0.85;
-        if (dom.btnEcoModeToggle) {
-          dom.btnEcoModeToggle.className = 'btn-tactile bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5';
-        }
-        if (dom.ecoModeBtnLabel) dom.ecoModeBtnLabel.textContent = '高画質';
-        showToast('高画質モードに切り替えました');
-      }
-      applyEcoConfigDimensions();
-    }
-
-    // BroadcastChannel for automatic same-browser signaling
-    const sigChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('judo_care_signaling_v3') : null;
-    if (sigChannel) {
-      sigChannel.onmessage = (ev) => {
-        const msg = ev.data;
-        if (!msg || !msg.type) return;
-        if (msg.type === 'EASY_OFFER' && state.roomCode && msg.room === state.roomCode) {
-          handleIncomingEasyOffer(msg.slot, msg.sdp, (answerSdp) => {
-            sigChannel.postMessage({ type: 'EASY_ANSWER', room: msg.room, slot: msg.slot, sdp: answerSdp });
-          });
-        } else if (msg.type === 'EASY_ANSWER' && state.senderPeer && msg.room === state.roomCode && msg.slot === state.senderSlot) {
-          applySenderEasyAnswer(msg.sdp);
-        } else if (msg.type === 'OFFER_CREATED' && state.mode === 'sender') {
-          const txOfferIn = document.getElementById('txOfferIn');
-          if (txOfferIn && !txOfferIn.value) {
-            txOfferIn.value = msg.sdp;
-            showToast('招待コードを自動受信しました');
-          }
-        } else if (msg.type === 'ANSWER_CREATED' && (state.mode === 'receiver' || state.mode === 'demo')) {
-          const angle = msg.slot % 2 === 1 ? 1 : 2;
-          const rxIn = document.getElementById(`rxAnswerIn${angle}`);
-          if (rxIn) {
-            rxIn.value = msg.sdp;
-            acceptReceiverAnswer(angle);
-          }
-        }
-      };
-    }
-
-    // =========================================================================
-    // 4. INITIALIZATION & WINDOW EVENTS
-    // =========================================================================
-    window.addEventListener('load', () => {
-      loadSavedKeyBindings();
-      loadSavedMeetPresets();
-      applyEcoConfigDimensions();
-      checkSecureContextWarning();
-      setupPanAndScrubberEvents();
-      setupKeyboardShortcuts();
-      initReceiverRoomAndQr();
-      handleUrlAutoJoinParams();
-      startDemoMatchMode(true);
-      updateBroadcastControlUI();
-      requestAnimationFrame(mainRenderLoop);
-    });
-
-    window.addEventListener('resize', resizeReviewCanvas);
-
-    function resizeReviewCanvas() {
-      const rect = dom.canvasViewportWrapper.getBoundingClientRect();
-      const dpr = CONFIG.ecoMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-      if (rect.width > 0 && rect.height > 0) {
-        dom.reviewCanvas.width = Math.round(rect.width * dpr);
-        dom.reviewCanvas.height = Math.round(rect.height * dpr);
+        fallbackCopyText(text);
       }
     }
 
-    function checkSecureContextWarning() {
-      const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-      if (!window.isSecureContext && !isLocalhost && dom.httpsWarningBox) {
-        dom.httpsWarningBox.classList.remove('hidden');
-      }
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
     }
 
-    function handleUrlAutoJoinParams() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const room = params.get('room');
-        const cam = parseInt(params.get('cam') || '1', 10);
-        if (room && /^\d{4}$/.test(room)) {
-          openConnectionModal();
-          selectSetupTab('sender');
-          const roomInput = document.getElementById('txRoomCodeInput');
-          if (roomInput) roomInput.value = room;
-          if (cam >= 1 && cam <= 8) {
-            const court = Math.ceil(cam / 2);
-            const angle = cam % 2 === 1 ? '1' : '2';
-            const courtSel = document.getElementById('senderCourtSelect');
-            if (courtSel) courtSel.value = String(court);
-            const radio = document.querySelector(`input[name="senderAngle"][value="${angle}"]`);
-            if (radio) radio.checked = true;
-            syncSenderSlotValue();
-          }
-          showToast(`ルーム ${room} (${formatSlotHumanLabel(cam)}) のカメラ接続画面を開きました`);
-        }
-      } catch (e) {}
+    function manualCopyField(elId, label) {
+      const el = document.getElementById(elId);
+      if (!el || !el.value) {
+        showToast(`${label} が空です`, true);
+        return;
+      }
+      copyTextToClipboard(el.value);
+      showToast(`${label} をコピーしました`);
     }
 
     function getCourtSlotNumber(court, angle) {
@@ -1171,9 +1087,7 @@
 
     function selectActiveCourt(courtNum) {
       state.activeCourt = Math.max(1, Math.min(4, Number(courtNum) || 1));
-      if (state.cameraViewMode === 'all8') {
-        state.cameraViewMode = 'dual';
-      }
+      if (state.cameraViewMode === 'all8') state.cameraViewMode = 'dual';
       updateCameraViewButtons();
       updateRoomCodeLabels();
       renderAll8SlotsStatusGrid();
@@ -1185,65 +1099,73 @@
       }
     }
 
-    // =========================================================================
-    // 5. TOAST NOTIFICATIONS & CLIPBOARD HELPER
-    // =========================================================================
-    let toastTimer = null;
-    function showToast(message, isError = false) {
-      if (!dom.toastNotification) return;
-      dom.toastMessage.textContent = message;
-      dom.toastIcon.className = isError
-        ? 'fa-solid fa-circle-exclamation text-amber-400'
-        : 'fa-solid fa-circle-check text-emerald-400';
-      dom.toastNotification.classList.remove('opacity-0', 'translate-y-2');
-      dom.toastNotification.classList.add('opacity-100', 'translate-y-0');
-
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        dom.toastNotification.classList.remove('opacity-100', 'translate-y-0');
-        dom.toastNotification.classList.add('opacity-0', 'translate-y-2');
-      }, 2800);
+    function resizeReviewCanvas() {
+      const container = document.getElementById('monitorContainer');
+      if (!container || !dom.reviewCanvas) return;
+      const dpr = CONFIG.ecoMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+      dom.reviewCanvas.width = Math.max(320, Math.floor(container.clientWidth * dpr));
+      dom.reviewCanvas.height = Math.max(180, Math.floor(container.clientHeight * dpr));
     }
 
-    function copyTextToClipboard(text) {
-      if (!text) return false;
+    function switchViewportToYoutube(showYt) {
+      if (dom.canvasViewportWrapper) dom.canvasViewportWrapper.classList.toggle('hidden', showYt);
+      if (dom.youtubeViewportWrapper) dom.youtubeViewportWrapper.classList.toggle('hidden', !showYt);
+    }
+
+    function clearFrameBuffer() {
+      state.frames = [];
+      state.estimatedBytes = 0;
+      state.currentFrameIndex = 0;
+      state.playheadFloat = 0;
+      state.lastDecodedImg1 = null;
+      state.lastDecodedImg2 = null;
+    }
+
+    function pushCapturedFrame(url1, url2, matchClock) {
+      const frame = { img1: null, img2: null, matchClock };
+      if (url1) {
+        const img = new Image();
+        img.onload = () => { state.lastDecodedImg1 = img; };
+        img.src = url1;
+        frame.img1 = img;
+        state.estimatedBytes += url1.length;
+      }
+      if (url2) {
+        const img = new Image();
+        img.onload = () => { state.lastDecodedImg2 = img; };
+        img.src = url2;
+        frame.img2 = img;
+        state.estimatedBytes += url2.length;
+      }
+      state.frames.push(frame);
+      while (state.frames.length > CONFIG.maxFrames || state.estimatedBytes > CONFIG.maxMemoryBytes) {
+        const removed = state.frames.shift();
+        if (!removed) break;
+        if (removed.img1 && removed.img1.src) state.estimatedBytes -= removed.img1.src.length;
+        if (removed.img2 && removed.img2.src) state.estimatedBytes -= removed.img2.src.length;
+        if (state.currentFrameIndex > 0) state.currentFrameIndex--;
+        if (state.playheadFloat > 0) state.playheadFloat--;
+      }
+    }
+
+    async function requestScreenWakeLock() {
       try {
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text).catch(() => {});
+        if ('wakeLock' in navigator && !state.wakeLock) {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
         }
-        const temp = document.createElement('textarea');
-        temp.value = text;
-        temp.setAttribute('readonly', '');
-        temp.style.position = 'fixed';
-        temp.style.top = '0';
-        temp.style.left = '-9999px';
-        document.body.appendChild(temp);
-        temp.focus();
-        temp.select();
-        temp.setSelectionRange(0, temp.value.length);
-        const ok = document.execCommand('copy');
-        document.body.removeChild(temp);
-        return ok;
-      } catch (e) {
-        return false;
-      }
+      } catch (e) {}
     }
 
-    function manualCopyField(elementId, label) {
-      const el = document.getElementById(elementId);
-      if (!el || !el.value.trim()) {
-        showToast('まだコードが生成されていません', true);
-        return;
-      }
-      el.focus();
-      el.select();
-      copyTextToClipboard(el.value.trim());
-      showToast(`${label}をコピーしました`);
+    function toggleEcoMode() {
+      CONFIG.ecoMode = !CONFIG.ecoMode;
+      CONFIG.fps = CONFIG.ecoMode ? 15 : 24;
+      CONFIG.renderFps = CONFIG.ecoMode ? 20 : 30;
+      if (dom.ecoModeBtnLabel) dom.ecoModeBtnLabel.textContent = CONFIG.ecoMode ? '省電力ON' : '高画質ON';
+      resizeReviewCanvas();
+      showToast(CONFIG.ecoMode ? '省電力モードを有効にしました' : '高画質モードを有効にしました');
     }
 
-    // =========================================================================
-    // 6. MODALS & SETUP TABS
-    // =========================================================================
     function openConnectionModal() {
       if (dom.connectionModal) dom.connectionModal.classList.remove('hidden');
       updateRoomCodeLabels();
@@ -1255,8 +1177,10 @@
     }
 
     function openShortcutModal() {
-      renderKeyBindingList();
-      if (dom.shortcutModal) dom.shortcutModal.classList.remove('hidden');
+      if (dom.shortcutModal) {
+        renderKeyBindingList();
+        dom.shortcutModal.classList.remove('hidden');
+      }
     }
 
     function closeShortcutModal() {
@@ -1264,127 +1188,110 @@
       if (dom.shortcutModal) dom.shortcutModal.classList.add('hidden');
     }
 
-    function selectSetupTab(tabName) {
+    function selectSetupTab(tab) {
       const panels = {
         receiver: document.getElementById('setupPanelReceiver'),
         sender: document.getElementById('setupPanelSender'),
         youtube: document.getElementById('setupPanelYoutube'),
         meet: document.getElementById('setupPanelMeet')
       };
-      const buttons = {
+      const btns = {
         receiver: document.getElementById('tabBtnReceiver'),
         sender: document.getElementById('tabBtnSender'),
         youtube: document.getElementById('tabBtnYoutube'),
         meet: document.getElementById('tabBtnMeet')
       };
-
-      Object.keys(panels).forEach((key) => {
-        if (panels[key]) panels[key].classList.toggle('hidden', key !== tabName);
-        if (buttons[key]) {
-          if (key === tabName) {
-            buttons[key].classList.add('border-2', 'border-blue-500', 'bg-blue-950/40');
-            buttons[key].classList.remove('border', 'border-slate-700', 'bg-slate-800/60');
-          } else {
-            buttons[key].classList.remove('border-2', 'border-blue-500', 'bg-blue-950/40');
-            buttons[key].classList.add('border', 'border-slate-700', 'bg-slate-800/60');
-          }
-        }
+      Object.keys(panels).forEach((k) => {
+        if (panels[k]) panels[k].classList.toggle('hidden', k !== tab);
+      });
+      Object.keys(btns).forEach((k) => {
+        if (!btns[k]) return;
+        btns[k].className = k === tab
+          ? 'setup-tab-btn p-3 rounded-2xl border-2 border-blue-500 bg-blue-950/40 text-left transition'
+          : 'setup-tab-btn p-3 rounded-2xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-left transition';
       });
     }
 
-    // =========================================================================
-    // 7. RING BUFFER MANAGEMENT
-    // =========================================================================
-    function clearFrameBuffer() {
-      state.frames.forEach((f) => {
-        if (f.img1) f.img1.src = '';
-        if (f.img2) f.img2.src = '';
-      });
-      state.frames = [];
-      state.estimatedBytes = 0;
-      state.lastDecodedImg1 = null;
-      state.lastDecodedImg2 = null;
-      state.currentFrameIndex = 0;
-      state.playheadFloat = 0;
-      state.targetDelaySec = 0;
-      state.isLive = true;
-      state.isPlaying = true;
-      const delaySel = document.getElementById('delayPresetSelect');
-      if (delaySel) delaySel.value = '0';
-      updateTransportUI();
-    }
-
-    function pushCapturedFrame(dataUrl1, dataUrl2, matchClockStr) {
-      let img1 = null;
-      let bytes = 0;
-      if (dataUrl1) {
-        img1 = new Image();
-        img1.onload = () => {
-          state.lastDecodedImg1 = img1;
-        };
-        img1.src = dataUrl1;
-        bytes += dataUrl1.length * 0.75;
-      }
-
-      let img2 = null;
-      if (dataUrl2) {
-        img2 = new Image();
-        img2.onload = () => {
-          state.lastDecodedImg2 = img2;
-        };
-        img2.src = dataUrl2;
-        bytes += dataUrl2.length * 0.75;
-      }
-
-      state.frames.push({
-        img1,
-        img2,
-        timestamp: Date.now(),
-        matchClock: matchClockStr,
-        bytes
-      });
-      state.estimatedBytes += bytes;
-
-      let evictedCount = 0;
-      while (
-        state.frames.length > CONFIG.maxFrames ||
-        (state.estimatedBytes > CONFIG.maxEstimatedBytes && state.frames.length > 30)
-      ) {
-        const oldest = state.frames.shift();
-        if (oldest) {
-          state.estimatedBytes -= oldest.bytes;
-          if (oldest.img1) oldest.img1.src = '';
-          if (oldest.img2) oldest.img2.src = '';
-          evictedCount++;
-        }
-      }
-
-      if (evictedCount > 0) {
-        state.currentFrameIndex = Math.max(0, state.currentFrameIndex - evictedCount);
-        state.playheadFloat = Math.max(0, state.playheadFloat - evictedCount);
-        state.bookmarks.forEach((b) => {
-          b.frameIndex = Math.max(0, b.frameIndex - evictedCount);
-        });
-      }
-
-      if (state.isLive && state.isPlaying && state.targetDelaySec === 0) {
-        state.currentFrameIndex = state.frames.length - 1;
-        state.playheadFloat = state.currentFrameIndex;
-      }
-    }
-
-    // =========================================================================
-    // 8. MEDIA STREAMS & REAL-TIME RECORDING (60 MIN AUTO-BACKUP)
-    // =========================================================================
     function stopAllMediaTracks() {
-      stopRealtimeMediaRecorder(false);
       if (state.localStream) {
         state.localStream.getTracks().forEach((t) => t.stop());
         state.localStream = null;
       }
-      if (dom.btnFlipCamera) dom.btnFlipCamera.classList.add('hidden');
-      if (dom.btnSaveRecording) dom.btnSaveRecording.classList.add('hidden');
+    }
+
+    async function acquireCameraStreamWithFallback(facingMode = 'environment') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('このブラウザ環境ではカメラが利用できません（HTTPSで開いてください）');
+      }
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+      } catch (e) {
+        return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+    }
+
+    async function startLocalCameraMode() {
+      try {
+        stopAllMediaTracks();
+        const stream = await acquireCameraStreamWithFallback(state.facingMode);
+        state.localStream = stream;
+        dom.sourceVideo1.srcObject = stream;
+        await dom.sourceVideo1.play();
+        clearFrameBuffer();
+        state.mode = 'local';
+        state.cameraViewMode = 'cam1';
+        switchViewportToYoutube(false);
+        resizeReviewCanvas();
+        dom.btnFlipCamera.classList.remove('hidden');
+        dom.headerSourceSubtitle.textContent = 'この端末のカメラモード（遅延判定対応）';
+        updateCameraViewButtons();
+        updateBroadcastControlUI();
+        closeConnectionModal();
+        showToast('この端末のカメラを起動しました');
+      } catch (err) {
+        showToast(`カメラ起動エラー: ${err.message}`, true);
+      }
+    }
+
+    async function flipLocalCamera() {
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      if (state.mode === 'local') {
+        await startLocalCameraMode();
+      } else if (state.mode === 'sender') {
+        try {
+          const newStream = await acquireCameraStreamWithFallback(state.facingMode);
+          const newTrack = newStream.getVideoTracks()[0];
+          stopAllMediaTracks();
+          state.localStream = newStream;
+          dom.sourceVideo1.srcObject = newStream;
+          await dom.sourceVideo1.play();
+          Object.values(state.senderPeers).forEach((pc) => {
+            const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+            if (sender && newTrack) sender.replaceTrack(newTrack).catch(() => {});
+          });
+          showToast('前後カメラを切り替えました');
+        } catch (err) {
+          showToast(`カメラ切替エラー: ${err.message}`, true);
+        }
+      }
+    }
+
+    function startDemoMatchMode() {
+      stopAllMediaTracks();
+      clearFrameBuffer();
+      state.mode = 'demo';
+      state.cameraViewMode = 'dual';
+      switchViewportToYoutube(false);
+      resizeReviewCanvas();
+      dom.btnFlipCamera.classList.add('hidden');
+      dom.headerSourceSubtitle.textContent = 'デモ試合映像モード（第1〜第4試合場・2画面/計8画面対応）';
+      updateCameraViewButtons();
       updateBroadcastControlUI();
+      closeConnectionModal();
+      showToast('デモ試合映像モードに切り替えました');
     }
 
     function updateBroadcastControlUI() {
@@ -1397,28 +1304,20 @@
         state.senderPeer ||
         Object.keys(state.senderPeers).length > 0
       );
-
-      if (dom.btnHeaderStartBroadcast) {
-        dom.btnHeaderStartBroadcast.classList.toggle('hidden', isBroadcasting);
-      }
-      if (dom.btnHeaderStopBroadcast) {
-        dom.btnHeaderStopBroadcast.classList.toggle('hidden', !isBroadcasting);
-      }
-
+      if (dom.btnHeaderStartBroadcast) dom.btnHeaderStartBroadcast.classList.toggle('hidden', isBroadcasting);
+      if (dom.btnHeaderStopBroadcast) dom.btnHeaderStopBroadcast.classList.toggle('hidden', !isBroadcasting);
       const stopSenderBtn = document.getElementById('btnStopSenderStream');
-      if (stopSenderBtn) {
-        stopSenderBtn.disabled = !(state.mode === 'sender' && state.localStream);
-      }
+      if (stopSenderBtn) stopSenderBtn.disabled = !(state.mode === 'sender' && state.localStream);
     }
 
     function quickStartBroadcast() {
       const roomInput = document.getElementById('txRoomCodeInput');
-      if (roomInput && /^\d{4}$/.test(roomInput.value.trim())) {
+      if (roomInput && /^[A-Z0-9]{8}$/i.test(roomInput.value.trim())) {
         startEasySenderStream();
       } else {
         openConnectionModal();
         selectSetupTab('sender');
-        showToast('4桁ルーム番号を入力するかカメラモードを選択して配信を開始してください');
+        showToast('8桁英数字ルーム番号を入力して配信を開始してください');
       }
     }
 
@@ -1441,13 +1340,6 @@
           state.meetStreams[slot].getTracks().forEach((t) => t.stop());
           state.meetStreams[slot] = null;
         }
-        const meetStEl = document.getElementById(`meetStatus${slot}`);
-        if (meetStEl) {
-          meetStEl.textContent = '未取込';
-          meetStEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
-        }
-        const stopMeetBtn = document.getElementById(`btnStopMeet${slot}`);
-        if (stopMeetBtn) stopMeetBtn.classList.add('hidden');
       });
       updateRoomCodeLabels();
       renderAll8SlotsStatusGrid();
@@ -1456,311 +1348,76 @@
       showToast('全試合場の映像配信を停止しました');
     }
 
-    function getSupportedRecorderMimeType() {
-      if (typeof MediaRecorder === 'undefined') return '';
-      const candidates = [
-        'video/mp4;codecs=avc1',
-        'video/mp4',
-        'video/webm;codecs=vp9',
-        'video/webm;codecs=vp8',
-        'video/webm'
-      ];
-      for (const type of candidates) {
-        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) {
-          return type;
-        }
-      }
-      return '';
-    }
-
-    function startRealtimeMediaRecorder(stream, labelPrefix = 'JUDO_CAM') {
-      stopRealtimeMediaRecorder(false);
+    function startRealtimeMediaRecorder(stream, prefix = 'JUDO_REVIEW') {
       if (!stream || typeof MediaRecorder === 'undefined') return;
-
       try {
-        const mimeType = getSupportedRecorderMimeType();
-        const bps = CONFIG.ecoMode ? 1200000 : 2500000;
-        const options = mimeType ? { mimeType, videoBitsPerSecond: bps } : { videoBitsPerSecond: bps };
-        const recorder = new MediaRecorder(stream, options);
-
-        state.mediaRecorder = recorder;
+        if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+          state.mediaRecorder.stop();
+        }
         state.recordedChunks = [];
-        state.recordedMimeType = recorder.mimeType || mimeType || (isIOS ? 'video/mp4' : 'video/webm');
         state.recordingStartTime = Date.now();
-        state.recordingLabelPrefix = labelPrefix;
-
-        recorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) {
-            state.recordedChunks.push(ev.data);
-          }
+        const rec = new MediaRecorder(stream);
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.recordedChunks.push(e.data);
         };
-
-        recorder.start(1000);
-
+        rec.start(2000);
+        state.mediaRecorder = rec;
         if (dom.btnSaveRecording) dom.btnSaveRecording.classList.remove('hidden');
-        if (dom.recSegmentBadge) {
-          dom.recSegmentBadge.textContent = `録画中 #${state.recordingSegmentIndex}`;
-          dom.recSegmentBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-300 font-bold';
-        }
-
-        clearInterval(state.autoSaveTimerId);
-        state.autoSaveTimerId = setInterval(() => {
-          const autoSaveEl = document.getElementById('autoSaveToggle');
-          if (autoSaveEl && autoSaveEl.checked && state.recordedChunks.length > 0) {
-            saveCurrentRecordingToDevice(true);
-          }
-        }, 3600000);
-      } catch (e) {
-        console.warn('MediaRecorder initialization skipped:', e);
-      }
+        const badge = document.getElementById('recSegmentBadge');
+        if (badge) badge.textContent = `録画中 (${prefix})`;
+      } catch (e) {}
     }
 
-    function stopRealtimeMediaRecorder(triggerDownload = false) {
-      clearInterval(state.autoSaveTimerId);
-      state.autoSaveTimerId = null;
-      if (state.mediaRecorder) {
-        try {
-          if (state.mediaRecorder.state !== 'inactive') {
-            state.mediaRecorder.stop();
-          }
-        } catch (e) {}
-        if (triggerDownload && state.recordedChunks.length > 0) {
-          exportChunksToDevice(state.recordedChunks, state.recordedMimeType, state.recordingLabelPrefix || 'JUDO_CAM');
-        }
-        state.mediaRecorder = null;
-      }
-      state.recordedChunks = [];
-      if (dom.recSegmentBadge) {
-        dom.recSegmentBadge.textContent = '待機中';
-        dom.recSegmentBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
-      }
-    }
-
-    async function saveCurrentRecordingToDevice(isAutoBackup = false) {
-      if (!state.mediaRecorder || state.recordedChunks.length === 0) {
-        if (state.frames.length > 0) {
-          saveCurrentStillFrameToDevice();
-        } else {
-          showToast('保存可能な撮影データがまだありません', true);
-        }
+    function saveCurrentRecordingToDevice() {
+      if (!state.recordedChunks || state.recordedChunks.length === 0) {
+        showToast('保存できる録画データがまだありません', true);
         return;
       }
-
-      const chunksToSave = [...state.recordedChunks];
-      const mime = state.recordedMimeType;
-      const prefix = state.recordingLabelPrefix || 'JUDO_CAM';
-      const segNum = state.recordingSegmentIndex++;
-
-      state.recordedChunks = [];
-      state.recordingStartTime = Date.now();
-      if (dom.recSegmentBadge) {
-        dom.recSegmentBadge.textContent = `録画中 #${state.recordingSegmentIndex}`;
-      }
-
-      const activeStream = state.mediaRecorder.stream;
-      try {
-        state.mediaRecorder.stop();
-      } catch (e) {}
-
-      await exportChunksToDevice(chunksToSave, mime, `${prefix}_PART${segNum}`, isAutoBackup);
-
-      if (activeStream && activeStream.active) {
-        startRealtimeMediaRecorder(activeStream, prefix);
-      }
-    }
-
-    async function exportChunksToDevice(chunks, mimeType, filePrefix, isAutoBackup = false) {
-      if (!chunks || chunks.length === 0) return;
-      const isMp4 = mimeType.includes('mp4');
-      const ext = isMp4 ? 'mp4' : 'webm';
-      const blobType = isMp4 ? 'video/mp4' : 'video/webm';
-      const blob = new Blob(chunks, { type: blobType });
-
-      const now = new Date();
-      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
-      const filename = `${filePrefix}_${stamp}.${ext}`;
-
-      if (!isAutoBackup && isIOS && navigator.canShare && navigator.share) {
-        try {
-          const file = new File([blob], filename, { type: blobType });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: '柔道CARE 撮影映像' });
-            showToast('共有シートを開きました。「ビデオを保存」でカメラロールに保存されます');
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
+      const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.style.display = 'none';
       a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
+      a.download = `judo_care_${Date.now()}.webm`;
       a.click();
-      setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 3000);
-
-      showToast(isAutoBackup
-        ? `60分定期バックアップ動画を保存しました (${filename})`
-        : `撮影動画を端末に保存しました (${filename})`);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('録画動画を端末に保存しました');
     }
 
-    async function saveCurrentStillFrameToDevice() {
+    function saveCurrentStillFrameToDevice() {
       if (!dom.reviewCanvas) return;
-      dom.reviewCanvas.toBlob(async (blob) => {
-        if (!blob) return;
-        const now = new Date();
-        const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
-        const filename = `JUDO_FRAME_${stamp}.jpg`;
-
-        if (isIOS && navigator.canShare && navigator.share) {
-          try {
-            const file = new File([blob], filename, { type: 'image/jpeg' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], title: '柔道CARE 判定静止画' });
-              showToast('共有メニューから「画像を保存」でカメラロールに保存できます');
-              return;
-            }
-          } catch (e) {
-            if (e && e.name === 'AbortError') return;
-          }
-        }
-
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 2000);
-        showToast(`判定静止画を保存しました (${filename})`);
-      }, 'image/jpeg', 0.92);
+      const a = document.createElement('a');
+      a.href = dom.reviewCanvas.toDataURL('image/png');
+      a.download = `judo_care_still_${Date.now()}.png`;
+      a.click();
+      showToast('現在の静止画を端末に保存しました');
     }
 
-    function switchViewportToYoutube(enableYoutube) {
-      if (dom.canvasViewportWrapper) dom.canvasViewportWrapper.classList.toggle('hidden', enableYoutube);
-      if (dom.youtubeViewportWrapper) dom.youtubeViewportWrapper.classList.toggle('hidden', !enableYoutube);
-      if (dom.dualCamSwitcher) dom.dualCamSwitcher.classList.remove('hidden');
-      if (dom.bufferStatusBadge) dom.bufferStatusBadge.classList.toggle('hidden', enableYoutube);
-      updateCameraViewButtons();
-    }
-
-    function startDemoMatchMode(isSilentInit = false) {
-      stopAllMediaTracks();
-      clearFrameBuffer();
-      state.mode = 'demo';
-      state.cameraViewMode = 'dual';
-      switchViewportToYoutube(false);
-      resizeReviewCanvas();
-      dom.headerSourceSubtitle.textContent = 'デモ試合映像モード（第1〜第4試合場・2画面/計8画面対応）';
-      updateBroadcastControlUI();
-      if (!isSilentInit) {
-        closeConnectionModal();
-        showToast('デモ試合映像を開始しました');
-      }
-    }
-
-    async function acquireCameraStreamWithFallback(facingMode) {
-      const idealW = CONFIG.ecoMode ? 640 : 1280;
-      const idealH = CONFIG.ecoMode ? 360 : 720;
-      const idealFps = CONFIG.ecoMode ? 20 : 30;
-      const constraintsList = [
-        {
-          video: {
-            facingMode: { ideal: facingMode },
-            width: { ideal: idealW, max: 1280 },
-            height: { ideal: idealH, max: 720 },
-            frameRate: { ideal: idealFps, max: 30 }
-          },
-          audio: false
-        },
-        { video: { facingMode: facingMode }, audio: false },
-        { video: true, audio: false }
-      ];
-      let lastErr = null;
-      for (const constraints of constraintsList) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia(constraints);
-          const vTrack = stream.getVideoTracks()[0];
-          if (vTrack && 'contentHint' in vTrack) {
-            try { vTrack.contentHint = 'motion'; } catch (e) {}
-          }
-          return stream;
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      throw lastErr || new Error('カメラを起動できませんでした');
-    }
-
-    async function startLocalCameraMode() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('この環境ではカメラAPIを利用できません（HTTPS環境でお試しください）', true);
-        return;
-      }
+    function handleUrlAutoJoinParams() {
       try {
-        stopAllMediaTracks();
-        const stream = await acquireCameraStreamWithFallback(state.facingMode);
-        state.localStream = stream;
-        dom.sourceVideo1.srcObject = stream;
-        await dom.sourceVideo1.play();
-
-        clearFrameBuffer();
-        state.mode = 'local';
-        state.cameraViewMode = 'cam1';
-        switchViewportToYoutube(false);
-        resizeReviewCanvas();
-        dom.btnFlipCamera.classList.remove('hidden');
-        dom.headerSourceSubtitle.textContent = 'ローカルカメラ撮影＆遅延判定モード';
-        startRealtimeMediaRecorder(stream, 'JUDO_LOCAL_CAM');
-        updateBroadcastControlUI();
-        closeConnectionModal();
-        showToast('カメラを起動し遅延バッファ＆リアルタイム端末録画を開始しました');
-      } catch (err) {
-        showToast(`カメラ起動エラー: ${err.message}`, true);
-      }
-    }
-
-    async function flipLocalCamera() {
-      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
-      if (state.mode === 'local') {
-        await startLocalCameraMode();
-      } else if (state.mode === 'sender' && state.localStream) {
-        try {
-          const newStream = await acquireCameraStreamWithFallback(state.facingMode);
-          const newTrack = newStream.getVideoTracks()[0];
-          if (newTrack) {
-            if (state.senderPeer) {
-              const sender = state.senderPeer.getSenders().find((s) => s.track && s.track.kind === 'video');
-              if (sender) await sender.replaceTrack(newTrack);
-            }
-            Object.values(state.senderPeers).forEach(async (pc) => {
-              const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
-              if (sender) await sender.replaceTrack(newTrack);
-            });
+        const params = new URLSearchParams(window.location.search);
+        const room = (params.get('room') || '').toUpperCase();
+        const cam = parseInt(params.get('cam') || '1', 10);
+        if (room && /^[A-Z0-9]{8}$/.test(room)) {
+          openConnectionModal();
+          selectSetupTab('sender');
+          const roomInput = document.getElementById('txRoomCodeInput');
+          if (roomInput) roomInput.value = room;
+          if (cam >= 1 && cam <= 8) {
+            const court = Math.ceil(cam / 2);
+            const angle = cam % 2 === 1 ? '1' : '2';
+            const courtSel = document.getElementById('senderCourtSelect');
+            if (courtSel) courtSel.value = String(court);
+            const radio = document.querySelector(`input[name="senderAngle"][value="${angle}"]`);
+            if (radio) radio.checked = true;
+            syncSenderSlotValue();
           }
-          state.localStream.getTracks().forEach((t) => t.stop());
-          state.localStream = newStream;
-          dom.sourceVideo1.srcObject = newStream;
-          await dom.sourceVideo1.play();
-          startRealtimeMediaRecorder(newStream, `JUDO_SENDER_SLOT${state.senderSlot}`);
-          showToast('前後カメラを切り替えました');
-        } catch (e) {
-          showToast('カメラ切替に失敗しました', true);
+          showToast(`ルーム ${room} (${formatSlotHumanLabel(cam)}) のカメラ接続画面を開きました`);
         }
-      }
+      } catch (e) {}
     }
 
     // =========================================================================
-    // 9. 4-DIGIT ROOM & MULTI-MONITOR SIMULTANEOUS VIEWING (8 SLOTS)
+    // 9. 8-CHAR ALPHANUMERIC ROOM & MULTI-MONITOR SIMULTANEOUS VIEWING (8 SLOTS)
     // =========================================================================
     const RTC_CONFIG = {
       iceServers: [
@@ -1805,15 +1462,21 @@
           return;
         }
       } catch (e) {}
-      const img = document.createElement('img');
-      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=72x72&data=${encodeURIComponent(textValue)}`;
-      img.alt = 'QR';
-      img.className = 'w-16 h-16 object-contain';
-      box.appendChild(img);
+      box.innerHTML = `<span class="text-[9px] text-slate-600 font-mono text-center break-all">${state.roomCode}</span>`;
+    }
+
+    function generateRoomCode8() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 8; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
     }
 
     function initReceiverRoomAndQr() {
-      state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      state.roomCode = generateRoomCode8();
+      state.roomPasscode = '';
       state.monitorPeerId = `judo-mon-${state.roomCode}-${Math.random().toString(36).slice(2, 7)}`;
       state.isSubMonitor = false;
       updateRoomCodeLabels();
@@ -1821,8 +1484,26 @@
       startReceiverSignalingListener();
     }
 
+    function updateRoomPasscodeFromInput() {
+      const el = document.getElementById('rxPasscodeInput');
+      state.roomPasscode = el ? el.value.trim() : '';
+    }
+
+    function clearRoomPasscode() {
+      const el = document.getElementById('rxPasscodeInput');
+      if (el) el.value = '';
+      state.roomPasscode = '';
+      showToast('合言葉（パスコード）を解除しました');
+    }
+
+    function isPasscodeMatched(receivedPasscode) {
+      const expected = (state.roomPasscode || '').trim();
+      if (!expected) return true;
+      return String(receivedPasscode || '').trim() === expected;
+    }
+
     function regenerateReceiverRoom() {
-      state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      state.roomCode = generateRoomCode8();
       state.isSubMonitor = false;
       const roleBadge = document.getElementById('rxRoleBadge');
       if (roleBadge) {
@@ -1837,12 +1518,14 @@
 
     function joinExistingMonitorRoom() {
       const input = document.getElementById('joinExistingRoomInput');
-      const code = input ? input.value.trim() : '';
-      if (!/^\d{4}$/.test(code)) {
-        showToast('参加したい親モニターの4桁ルーム番号を入力してください', true);
+      const passInput = document.getElementById('joinExistingPasscodeInput');
+      const code = input ? input.value.trim().toUpperCase() : '';
+      if (!/^[A-Z0-9]{8}$/.test(code)) {
+        showToast('参加したい親モニターの8桁英数字ルーム番号を入力してください', true);
         return;
       }
       state.roomCode = code;
+      state.roomPasscode = passInput ? passInput.value.trim() : '';
       state.isSubMonitor = true;
       const roleBadge = document.getElementById('rxRoleBadge');
       if (roleBadge) {
@@ -1852,7 +1535,7 @@
       updateRoomCodeLabels();
       renderAll8SlotsStatusGrid();
       startReceiverSignalingListener();
-      showToast(`ルーム ${code} に同室参加しました`);
+      showToast(`ルーム ${code} に同室参加を試みています...`);
     }
 
     function copyCameraJoinUrl(slot) {
@@ -1958,28 +1641,29 @@
           }
 
           if (data.type === 'REGISTER_MONITOR') {
+            if (!isPasscodeMatched(data.passcode)) {
+              if (conn.open) {
+                conn.send({ type: 'AUTH_REJECTED', reason: '合言葉（パスコード）が一致しません' });
+              }
+              setTimeout(() => { try { conn.close(); } catch (e) {} }, 200);
+              return;
+            }
             if (!state.rxSubMonitorConns.includes(conn)) {
               state.rxSubMonitorConns.push(conn);
             }
             updateHostBadge();
             conn.send({ type: 'MONITOR_REGISTERED', room: state.roomCode });
-            [1, 2, 3, 4, 5, 6, 7, 8].forEach((slot) => {
-              const slotSenderConn = state.rxSignalingPeer && Object.values(state.rxSignalingPeer.connections)
-                .flat()
-                .find((c) => c && c.open && c.metadata && c.metadata.slot === slot);
-              if (slotSenderConn) {
-                conn.send({
-                  type: 'REQUEST_MONITOR_OFFER',
-                  slot,
-                  senderPeerId: slotSenderConn.peer
-                });
-              }
-            });
             return;
           }
 
-          if (data.type === 'CAMERA_READY' && data.slot >= 1 && data.slot <= 8) {
-            conn.metadata = { slot: data.slot };
+          if (data.type === 'CAMERA_READY' && (data.slot >= 1 && data.slot <= 8)) {
+            if (!isPasscodeMatched(data.passcode)) {
+              if (conn.open) {
+                conn.send({ type: 'AUTH_REJECTED', reason: '合言葉（パスコード）が一致しません' });
+              }
+              setTimeout(() => { try { conn.close(); } catch (e) {} }, 200);
+              return;
+            }
             const existingPc = state.peers[data.slot];
             const isAlreadyHealthy = existingPc &&
               (existingPc.connectionState === 'connected' || existingPc.connectionState === 'connecting');
@@ -2059,11 +1743,26 @@
             const hostConn = subPeer.connect(hostPeerId, { reliable: true });
             state.rxHostConn = hostConn;
             hostConn.on('open', () => {
-              if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 同時視聴中（サブモニター）`;
-              hostConn.send({ type: 'REGISTER_MONITOR', monitorId: state.monitorPeerId });
+              if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 認証中（サブモニター）`;
+              hostConn.send({
+                type: 'REGISTER_MONITOR',
+                monitorId: state.monitorPeerId,
+                passcode: state.roomPasscode || ''
+              });
             });
             hostConn.on('data', async (data) => {
               if (!data || !data.type) return;
+              if (data.type === 'AUTH_REJECTED') {
+                if (statusBadge) statusBadge.textContent = '合言葉不一致のため接続拒否';
+                showToast(data.reason || '合言葉が一致しないため接続できませんでした', true);
+                try { hostConn.close(); } catch (e) {}
+                return;
+              }
+              if (data.type === 'MONITOR_REGISTERED') {
+                if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 同時視聴中（サブモニター）`;
+                showToast(`ルーム ${state.roomCode} に同室参加しました`);
+                return;
+              }
               if (data.type === 'REQUEST_MONITOR_OFFER') {
                 const existingPc = state.peers[data.slot];
                 if (existingPc && (existingPc.connectionState === 'connected' || existingPc.connectionState === 'connecting')) {
@@ -2170,21 +1869,19 @@
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === 'connected') {
           clearTimeout(disconnectGraceTimer);
-          updateRoomCodeLabels();
-          renderAll8SlotsStatusGrid();
+          const statusEl = document.getElementById(`rxStatus${slot}`);
+          if (statusEl) {
+            statusEl.textContent = '受信中';
+            statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-600/30 text-emerald-300 font-bold';
+          }
         } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
           clearTimeout(disconnectGraceTimer);
           disconnectGraceTimer = setTimeout(() => {
             if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
-              const s1 = getCourtSlotNumber(state.activeCourt, 1);
-              const s2 = getCourtSlotNumber(state.activeCourt, 2);
-              const angle = slot === s1 ? 1 : (slot === s2 ? 2 : 0);
-              if (angle > 0) {
-                const statusEl = document.getElementById(`rxStatus${angle}`);
-                if (statusEl) {
-                  statusEl.textContent = '再接続待機';
-                  statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-600/30 text-amber-300 font-bold';
-                }
+              const statusEl = document.getElementById(`rxStatus${slot}`);
+              if (statusEl) {
+                statusEl.textContent = '再接続待機';
+                statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-600/30 text-amber-300 font-bold';
               }
             }
           }, 4000);
@@ -2196,18 +1893,18 @@
 
     async function attachIncomingRemoteStream(slot, stream) {
       state.remoteStreams[slot] = stream;
-      const targetVideo = dom.sourceVideos[slot] || dom.sourceVideo1;
+      const targetVideo = slot === 1 ? dom.sourceVideo1 : dom.sourceVideo2;
       if (targetVideo.srcObject !== stream) {
         targetVideo.srcObject = stream;
       }
       try { await targetVideo.play(); } catch (e) {}
 
-      // iPad Safariで受信videoがバックグラウンド扱いになりデコード停止するのを防ぐ
       targetVideo.onpause = () => {
         if (targetVideo && targetVideo.srcObject && targetVideo.paused) {
           targetVideo.play().catch(() => {});
         }
       };
+      requestScreenWakeLock();
 
       if (state.mode !== 'receiver') {
         clearFrameBuffer();
@@ -2268,17 +1965,18 @@
 
     async function startEasySenderStream() {
       const roomInput = document.getElementById('txRoomCodeInput');
-      const room = roomInput ? roomInput.value.trim() : '';
-      if (!/^\d{4}$/.test(room)) {
-        showToast('モニター側に表示されている4桁のルーム番号を入力してください', true);
+      const passInput = document.getElementById('txPasscodeInput');
+      const room = roomInput ? roomInput.value.trim().toUpperCase() : '';
+      const passcode = passInput ? passInput.value.trim() : '';
+      if (!/^[A-Z0-9]{8}$/.test(room)) {
+        showToast('モニター側に表示されている8桁の英数字ルーム番号を入力してください', true);
         return;
       }
       syncSenderSlotValue();
       const slot = state.senderSlot;
       state.roomCode = room;
-
+      state.roomPasscode = passcode;
       try {
-        stopAllMediaTracks();
         const stream = await acquireCameraStreamWithFallback(state.facingMode);
         state.localStream = stream;
         dom.sourceVideo1.srcObject = stream;
@@ -2298,6 +1996,9 @@
           const pc = new RTCPeerConnection(RTC_CONFIG);
           state.senderPeers[monitorId] = pc;
           stream.getTracks().forEach((track) => {
+            if ('contentHint' in track) {
+              try { track.contentHint = 'motion'; } catch (e) {}
+            }
             const sender = pc.addTrack(track, stream);
             if (sender && sender.getParameters && sender.setParameters) {
               try {
@@ -2315,7 +2016,7 @@
             if (pc.connectionState === 'connected') {
               clearTimeout(senderDisconnectTimer);
               const count = Object.values(state.senderPeers).filter((p) => p.connectionState === 'connected').length;
-              dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / ${formatSlotHumanLabel(slot)} → モニター${count}台同時配信中）`;
+              dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} → モニター${count}台同時配信中）`;
             } else if (pc.connectionState === 'disconnected') {
               clearTimeout(senderDisconnectTimer);
               senderDisconnectTimer = setTimeout(() => {
@@ -2331,7 +2032,7 @@
           };
 
           const offerObj = decodeSessionDescription(encodedOffer);
-          await pc.setRemoteDescription(new RTCSessionDescription({ type: offerObj.type, sdp: offerObj.sdp }));
+          await pc.setRemoteDescription(new RTCSessionDescription(offerObj));
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           await waitForIceGathering(pc);
@@ -2364,9 +2065,14 @@
             const conn = txPeer.connect(`judo-care-rx-${room}`, { reliable: true });
             state.txRoomConn = conn;
             conn.on('open', () => {
-              conn.send({ type: 'CAMERA_READY', slot });
+              conn.send({ type: 'CAMERA_READY', slot, passcode: state.roomPasscode || '' });
             });
             conn.on('data', async (data) => {
+              if (data && data.type === 'AUTH_REJECTED') {
+                showToast(data.reason || '合言葉が一致しないため配信が拒否されました', true);
+                stopSenderStream();
+                return;
+              }
               if (data && data.type === 'MONITOR_OFFER' && data.sdp && data.monitorId) {
                 const answerSdp = await createSenderPeerForMonitor(data.monitorId, data.sdp);
                 if (answerSdp && conn.open) {
@@ -2386,7 +2092,6 @@
 
           txPeer.on('open', () => {
             connectToRoomHost();
-            clearInterval(state.txPollIntervalId);
             state.txPollIntervalId = setInterval(() => {
               if (!state.localStream) {
                 clearInterval(state.txPollIntervalId);
@@ -4072,6 +3777,23 @@
       const h = sh * scale;
       ctx.drawImage(source, rx + (rw - w) / 2, ry + (rh - h) / 2, w, h);
     }
+
+    // Boot App
+    window.addEventListener('resize', resizeReviewCanvas);
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeReviewCanvas();
+      loadSavedKeyBindings();
+      loadSavedMeetPresets();
+      setupPanAndScrubberEvents();
+      setupKeyboardShortcuts();
+      initReceiverRoomAndQr();
+      handleUrlAutoJoinParams();
+      if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        const warn = document.getElementById('httpsWarningBox');
+        if (warn) warn.classList.remove('hidden');
+      }
+      requestAnimationFrame(mainRenderLoop);
+    });
   </script>
 </body>
 </html>
